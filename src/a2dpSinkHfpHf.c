@@ -24,12 +24,14 @@
 #include "codec.h"
 #include "bt_app_pbac.h"
 #include "phonebook.h"
+#include "esp_mac.h"
+
 
 #define A2DP_SINK_HFP_HF_TAG "A2DP_SINK_HFP_HF"
 
-#define BT_RECONNECT_FIRST_DELAY_MS  1000
+#define BT_RECONNECT_FIRST_DELAY_MS  1500
 #define BT_RECONNECT_RETRY_DELAY_MS  5000
-#define BT_RECONNECT_MAX_ATTEMPTS    10
+#define BT_RECONNECT_MAX_ATTEMPTS    3
 
 // Component state
 static bool s_component_initialized = false;
@@ -63,9 +65,27 @@ static esp_timer_handle_t s_reconnect_timer = NULL;
 static esp_timer_handle_t s_pairing_timer = NULL;
 static int8_t _battery_level = -1;
 
+static uint8_t avrc_vol_to_0_15(uint8_t avrc_vol)
+{
+    if (avrc_vol >= 127) {
+        return 15;
+    }
+    return (uint8_t)(((uint16_t)avrc_vol * 15 + 63) / 127);
+}
+
+static void on_avrc_volume_changed(uint8_t avrc_volume)
+{
+    if (!s_component_initialized) {
+        return;
+    }
+    uint8_t vol = avrc_vol_to_0_15(avrc_volume);
+    ESP_LOGI(A2DP_SINK_HFP_HF_TAG, "Remote A2DP volume: %d", vol);
+    bt_i2s_set_a2dp_volume(vol);
+}
+
 static void bt_pairing_allow(bool allow)
 {
-    BTM_SetPairableMode(allow, false);
+    BTM_SetPairableMode(allow, false); // try BTM_SetPairableMode(allow, true);
 }
 
 static void bt_pairing_window_close(void)
@@ -121,6 +141,15 @@ static void bt_reconnect_schedule(uint32_t delay_ms)
     if (!s_reconnecting) return;
     if (s_reconnect_attempts >= BT_RECONNECT_MAX_ATTEMPTS) {
         ESP_LOGW(A2DP_SINK_HFP_HF_TAG, "Reconnect: giving up (bond kept)");
+
+
+
+        remove_last_bt_device();
+        ESP_LOGW(A2DP_SINK_HFP_HF_TAG, "Remove last bt device");
+
+
+
+
         bt_reconnect_finish();
         return;
     }
@@ -243,6 +272,11 @@ esp_err_t a2dpSinkHfpHf_init(const a2dpSinkHfpHf_config_t *config)
         return ESP_OK;
     }
 
+    uint8_t base_mac[6] = {
+        0x02, 0xDE, 0xAD, 0xC0, 0xDE, 0xFE
+    };
+
+    ESP_ERROR_CHECK(esp_base_mac_addr_set(base_mac));
     a2dpSinkHfpHf_config_t default_config;
     if (!config) {
         default_config = (a2dpSinkHfpHf_config_t){
@@ -373,6 +407,7 @@ esp_err_t a2dpSinkHfpHf_init(const a2dpSinkHfpHf_config_t *config)
     ESP_LOGI(A2DP_SINK_HFP_HF_TAG, "[5/5] Initializing A2DP Sink profile");
 
     bt_app_avrc_init();
+    bt_app_avrc_register_volume_callback(on_avrc_volume_changed);
     a2dp_sink_init();
     ESP_LOGI(A2DP_SINK_HFP_HF_TAG, "  ✓ A2DP Sink profile initialized");
 
@@ -1086,4 +1121,16 @@ void set_battery_level(int8_t battery_level){
 
 int8_t get_battery_level(){
     return _battery_level;
+}
+
+esp_err_t remove_last_bt_device(void) {
+    int num = esp_bt_gap_get_bond_device_num();
+    if (num > 0) {
+        esp_bd_addr_t list[num];
+        if (esp_bt_gap_get_bond_device_list(&num, list) == ESP_OK) {
+            esp_bt_gap_remove_bond_device(list[num - 1]);
+        }
+    }
+    BTM_SetPairableMode(true, false);
+    return esp_bt_gap_set_scan_mode(ESP_BT_CONNECTABLE, ESP_BT_GENERAL_DISCOVERABLE);
 }

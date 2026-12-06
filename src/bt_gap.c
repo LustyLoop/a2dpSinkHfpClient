@@ -274,11 +274,21 @@ void bt_app_gap_cb(esp_bt_gap_cb_event_t event, esp_bt_gap_cb_param_t *param)
                  bda_str, reason);
 
         // Clear last address of device
-        if (reason == 0x13 || reason == 0x14)
-        {
-            esp_bt_gap_remove_bond_device(param->acl_disconn_cmpl_stat.bda);
-        }
-        
+        // if (reason == 0x13 || reason == 0x14)
+        // {
+        //     esp_bt_gap_remove_bond_device(param->acl_disconn_cmpl_stat.bda);
+        // }
+        // const uint8_t *bda = param->acl_disconn_cmpl_stat.bda;
+        // uint8_t reason = param->acl_disconn_cmpl_stat.reason;
+
+        // if (bda != NULL && (reason == 0x13 || reason == 0x14)) {
+        //     if (bt_is_bonded(bda)) {
+        //         esp_err_t err = esp_bt_gap_remove_bond_device((uint8_t *)bda);
+        //         ESP_LOGW(TAG, "Removed bond on ACL disconnect (reason=0x%02x, err=%s) for %02x:%02x:%02x:%02x:%02x:%02x",
+        //             reason, esp_err_to_name(err),
+        //             bda[0], bda[1], bda[2], bda[3], bda[4], bda[5]);
+        //     }
+        // }
 
         // Clear peer address if it matches
         if (memcmp(peer_addr, param->acl_disconn_cmpl_stat.bda, ESP_BD_ADDR_LEN) == 0)

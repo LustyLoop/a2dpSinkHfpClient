@@ -352,6 +352,9 @@ void set_battery_level(int8_t battery_level_percent);
 
 int8_t get_battery_level();
 
+esp_err_t remove_last_bt_device(void);
+
+static void on_avrc_volume_changed(uint8_t);
 
 #ifdef __cplusplus
 }

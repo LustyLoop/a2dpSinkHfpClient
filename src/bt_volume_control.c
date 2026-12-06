@@ -12,6 +12,7 @@
 #include "freertos/FreeRTOS.h"
 #include "freertos/semphr.h"
 #include <string.h>
+#include "bt_i2s.h"
 
 #define TAG "BT_VOL_CTRL"
 
@@ -90,14 +91,20 @@ static esp_err_t apply_hfp_mic_volume(uint8_t volume)
  */
 static esp_err_t track_a2dp_volume(uint8_t volume)
 {
-    ESP_LOGI(TAG, "A2DP volume tracked: %d (controlled by phone via AVRCP)", volume);
+    if (volume > VOLUME_MAX) {
+        volume = VOLUME_MAX;
+    }
+
+    ESP_LOGI(TAG, "A2DP volume applied: %d", volume);
     g_current_a2dp_volume = volume;
-    
+
+    bt_i2s_set_a2dp_volume(volume);
+
     // Notify callback if registered
     if (g_config.on_volume_change) {
         g_config.on_volume_change(BT_VOLUME_TARGET_A2DP, volume);
     }
-    
+
     return ESP_OK;
 }
 

@@ -61,6 +61,10 @@ Currently set to `14` → **+12 dB** gain relative to the "neutral" 0 dB. This c
 
 Previously, volume adjustment had no effect in HF mode on test devices. This release resolves the HF mode volume issue.
 
+### 7. Added A2DP volume scaling for AVRCP absolute volume
+
+Previously, incoming AVRCP volume updates in A2DP mode were not applied to the I2S audio output, causing system volume controls on devices such as Windows to have no effect on playback level. This release scales decoded A2DP PCM samples to match the received AVRCP volume.
+
 ## Original README:
 
 # a2dpSinkHfpClient

@@ -128,7 +128,7 @@ static size_t i2s_hfp_rx_ringbuffer_dropped = 0;
 static size_t i2s_hfp_rx_ringbuffer_sent = 0;
 
 // Volume control (0-15 range)
-static uint8_t s_a2dp_volume = 10;
+static volatile uint8_t s_a2dp_volume = 10;
 static uint8_t s_hfp_speaker_volume = 12;
 static uint8_t s_hfp_mic_volume = 10;
 
